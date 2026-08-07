@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChristmanImageEngine · Luma Cognify AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void:#05060A;
+    --bg-night:#0B0E14;
+    --bg-panel:#11151D;
+    --bg-panel-2:#181D27;
+    --fg-1:#F4F6FA;
+    --fg-2:#C7CDD9;
+    --fg-3:#8A93A4;
+    --signal-teal:#1FC8B8;
+    --signal-amber:#F5A623;
+    --signal-green:#5BE881;
+    --signal-red:#FF4747;
+    --line:#1E2530;
+    --glow:0 0 0 1px rgba(31,200,184,0.55), 0 0 24px rgba(31,200,184,0.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg-night);
+    color:var(--fg-2);
+    font-family:"Inter",-apple-system,system-ui,sans-serif;
+    font-size:14px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    background-image:
+      radial-gradient(900px 500px at 18% -10%, rgba(31,200,184,0.06), transparent 60%),
+      radial-gradient(800px 600px at 110% 120%, rgba(77,163,255,0.05), transparent 60%);
+  }
+  ::selection{background:rgba(31,200,184,0.3);color:var(--fg-1)}
+
+  /* scrollbar */
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#222a36;border-radius:6px;border:2px solid var(--bg-night)}
+  ::-webkit-scrollbar-thumb:hover{background:#2c3644}
+
+  .wrap{max-width:1480px;margin:0 auto;padding:28px 32px 48px}
+
+  /* ── HEADER ── */
+  header{
+    display:flex;align-items:flex-start;justify-content:space-between;
+    gap:24px;padding-bottom:24px;margin-bottom:28px;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family:"Cinzel",serif;font-weight:600;
+    color:var(--signal-teal);font-size:11px;letter-spacing:.32em;
+    text-transform:uppercase;margin-bottom:10px;
+  }
+  h1{
+    font-family:"Cinzel",serif;font-weight:700;
+    color:var(--fg-1);font-size:50px;line-height:1.02;
+    letter-spacing:.01em;text-shadow:0 0 30px rgba(31,200,184,0.12);
+  }
+  .subtitle{color:var(--fg-3);font-size:14px;margin-top:12px;max-width:620px}
+  .health{
+    display:flex;align-items:center;gap:9px;
+    background:var(--bg-panel);border:1px solid var(--line);
+    border-radius:999px;padding:9px 16px 9px 14px;
+    font-weight:600;font-size:12px;letter-spacing:.08em;
+    white-space:nowrap;flex-shrink:0;
+  }
+  .health .dot{
+    width:9px;height:9px;border-radius:50%;background:var(--fg-3);
+    box-shadow:0 0 0 0 rgba(0,0,0,0);transition:.3s;
+  }
+  .health.online{color:var(--signal-green)}
+  .health.online .dot{background:var(--signal-green);box-shadow:0 0 10px rgba(91,232,129,.8)}
+  .health.offline{color:var(--signal-red)}
+  .health.offline .dot{background:var(--signal-red);box-shadow:0 0 10px rgba(255,71,71,.7)}
+  .health.checking{color:var(--fg-3)}
+  .health.checking .dot{animation:pulse 1s infinite}
+
+  /* ── LAYOUT ── */
+  .grid{display:grid;grid-template-columns:1.5fr 1fr;gap:24px;align-items:start}
+  @media (max-width:1080px){.grid{grid-template-columns:1fr}}
+
+  .panel{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:24px;
+  }
+  .panel + .panel{margin-top:0}
+  .col-left{display:flex;flex-direction:column;gap:24px}
+  .col-right{display:flex;flex-direction:column;gap:24px;position:sticky;top:24px}
+
+  .label{
+    display:block;font-size:11px;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--fg-3);margin-bottom:11px;
+  }
+  .label .hint{color:#5a6270;font-weight:500;letter-spacing:.04em;text-transform:none;margin-left:6px}
+
+  /* prompt */
+  textarea#prompt{
+    width:100%;min-height:120px;resize:vertical;
+    background:var(--bg-void);color:var(--fg-1);
+    border:1px solid var(--line);border-radius:10px;
+    padding:14px 16px;font-family:inherit;font-size:15px;line-height:1.55;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  textarea#prompt::placeholder{color:#586173}
+  textarea#prompt:focus{outline:none;border-color:var(--signal-teal);box-shadow:0 0 0 3px rgba(31,200,184,0.14)}
+
+  /* pill rows */
+  .pills{display:flex;flex-wrap:wrap;gap:9px}
+  .pill{
+    appearance:none;cursor:pointer;
+    background:var(--bg-panel-2);color:var(--fg-2);
+    border:1px solid var(--line);border-radius:999px;
+    padding:9px 16px;font-family:inherit;font-size:13px;font-weight:600;
+    letter-spacing:.01em;transition:.15s;display:flex;align-items:center;gap:8px;
+  }
+  .pill:hover{background:#1f2632;color:var(--fg-1);border-color:#2c3644}
+  .pill .bdot{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.45;flex-shrink:0;display:none}
+  .pill[data-dot] .bdot{display:block}
+  .pill.active{
+    background:var(--signal-teal);color:#04201d;border-color:transparent;
+    box-shadow:var(--glow);
+  }
+  /* being pills carry accent borders when active */
+  .pill.active[data-accent]{
+    background:var(--bg-panel-2);
+    color:var(--fg-1);
+    border-color:transparent;
+    box-shadow:inset 3px 0 0 0 var(--accent), 0 0 0 1px var(--accent-dim), 0 0 18px var(--accent-glow);
+    padding-left:18px;
+  }
+  .pill.active[data-accent] .bdot{opacity:1;background:var(--accent);display:block}
+
+  .reso{
+    margin-top:12px;font-family:"JetBrains Mono",monospace;font-size:12px;
+    color:var(--signal-teal);letter-spacing:.02em;
+  }
+  .reso .muted{color:var(--fg-3)}
+
+  /* advanced collapsible */
+  .adv-head{
+    display:flex;align-items:center;justify-content:space-between;
+    cursor:pointer;user-select:none;
+  }
+  .adv-head .label{margin-bottom:0}
+  .chev{transition:transform .2s;color:var(--fg-3)}
+  .adv.open .chev{transform:rotate(180deg)}
+  .adv-body{
+    display:grid;grid-template-rows:0fr;opacity:0;
+    transition:grid-template-rows .25s ease, opacity .25s ease, margin-top .25s ease;
+    margin-top:0;
+  }
+  .adv.open .adv-body{grid-template-rows:1fr;opacity:1;margin-top:20px}
+  .adv-body > div{overflow:hidden}
+  .ctrl{margin-bottom:20px}
+  .ctrl:last-child{margin-bottom:0}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .ctrl-top .label{margin-bottom:0}
+  .ctrl-val{
+    font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:500;
+    color:var(--signal-teal);background:var(--bg-void);
+    border:1px solid var(--line);border-radius:6px;padding:3px 10px;min-width:54px;text-align:center;
+  }
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:99px;
+    background:var(--bg-void);outline:none;cursor:pointer;border:1px solid var(--line);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--signal-teal);border:3px solid var(--bg-panel);
+    box-shadow:0 0 10px rgba(31,200,184,.6);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:var(--signal-teal);
+    border:3px solid var(--bg-panel);box-shadow:0 0 10px rgba(31,200,184,.6);cursor:pointer;
+  }
+  input[type=number]#seed{
+    width:140px;background:var(--bg-void);color:var(--fg-1);
+    border:1px solid var(--line);border-radius:8px;padding:9px 12px;
+    font-family:"JetBrains Mono",monospace;font-size:13px;
+  }
+  input[type=number]#seed:focus{outline:none;border-color:var(--signal-teal);box-shadow:0 0 0 3px rgba(31,200,184,0.14)}
+
+  /* generate */
+  .gen{
+    width:100%;cursor:pointer;
+    font-family:"Cinzel",serif;font-weight:700;font-size:17px;letter-spacing:.1em;
+    color:#04201d;background:var(--signal-teal);
+    border:none;border-radius:11px;padding:17px 20px;
+    display:flex;align-items:center;justify-content:center;gap:12px;
+    text-transform:uppercase;transition:.18s;
+  }
+  .gen:hover:not(:disabled){box-shadow:var(--glow);transform:translateY(-1px)}
+  .gen:active:not(:disabled){transform:translateY(0)}
+  .gen:disabled{opacity:.62;cursor:not-allowed;color:#0a2a26}
+  .gen svg{width:20px;height:20px}
+  .gen.err{animation:errflash .5s 2}
+  .gen .pdot{width:11px;height:11px;border-radius:50%;background:#04201d;animation:pulse .9s infinite}
+
+  /* ── RIGHT: log ── */
+  .panel-tight{padding:18px 18px 18px}
+  .stream-head{
+    display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:0 4px;
+  }
+  .stream-title{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--fg-3);
+  }
+  .stream-stat{font-family:"JetBrains Mono",monospace;font-size:11px;color:#586173}
+  .log{
+    background:var(--bg-void);border:1px solid var(--line);border-radius:10px;
+    height:330px;overflow-y:auto;padding:14px 16px;
+    font-family:"JetBrains Mono",monospace;font-size:12.5px;line-height:1.7;
+  }
+  .log-line{white-space:pre-wrap;word-break:break-word;display:flex;gap:10px}
+  .log-line .ts{color:#4d5666;flex-shrink:0}
+  .log-line .msg{flex:1}
+  .k-step .msg{color:var(--fg-3)}
+  .k-ok   .msg{color:var(--signal-teal)}
+  .k-warn .msg{color:var(--signal-amber)}
+  .k-err  .msg{color:var(--signal-red)}
+  .k-done .msg{color:var(--signal-green)}
+  .k-sys  .msg{color:var(--fg-3);font-style:italic}
+  .log-empty{color:#3f4757;font-style:italic}
+
+  /* progress */
+  .prog-wrap{margin-top:16px}
+  .prog-track{
+    position:relative;height:26px;background:var(--bg-panel);
+    border:1px solid var(--line);border-radius:8px;overflow:hidden;
+  }
+  .prog-fill{
+    height:100%;width:0%;background:linear-gradient(90deg,#16a99b,var(--signal-teal));
+    border-radius:7px 0 0 7px;transition:width .35s ease;
+    box-shadow:0 0 18px rgba(31,200,184,.5);
+  }
+  .prog-pct{
+    position:absolute;top:0;right:10px;height:100%;display:flex;align-items:center;
+    font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;
+    color:var(--fg-1);text-shadow:0 1px 2px rgba(0,0,0,.6);
+  }
+
+  /* output */
+  .output{display:none}
+  .output.show{display:block}
+  .out-frame{
+    background:var(--bg-void);border:1px solid var(--line);border-radius:10px;
+    padding:12px;display:flex;align-items:center;justify-content:center;min-height:120px;
+  }
+  .out-frame img{max-width:100%;max-height:500px;object-fit:contain;border-radius:6px;display:block}
+  .out-actions{display:flex;gap:10px;margin-top:14px}
+  .btn{
+    flex:1;cursor:pointer;text-align:center;text-decoration:none;
+    font-family:"Inter",sans-serif;font-weight:700;font-size:13px;letter-spacing:.04em;
+    border-radius:9px;padding:12px 16px;transition:.15s;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn svg{width:16px;height:16px}
+  .btn-teal{background:var(--signal-teal);color:#04201d;border:1px solid transparent}
+  .btn-teal:hover{box-shadow:var(--glow)}
+  .btn-ghost{background:var(--bg-panel-2);color:var(--fg-2);border:1px solid var(--line)}
+  .btn-ghost:hover{background:#222a36;color:var(--fg-1)}
+
+  footer{
+    margin-top:36px;padding-top:20px;border-top:1px solid var(--line);
+    text-align:center;color:#4d5666;font-size:11px;letter-spacing:.06em;
+    font-family:"JetBrains Mono",monospace;
+  }
+
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  @keyframes errflash{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 1px rgba(255,71,71,.7),0 0 24px rgba(255,71,71,.55);background:var(--signal-red)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Luma Cognify AI</div>
+      <h1>Christman Image Engine</h1>
+      <p class="subtitle">The Christman AI Project · AI That Empowers, Protects, and Redefines Humanity</p>
+    </div>
+    <div class="health checking" id="health">
+      <span class="dot"></span><span id="healthText">CHECKING…</span>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT -->
+    <div class="col-left">
+      <div class="panel">
+        <label class="label" for="prompt">Prompt</label>
+        <textarea id="prompt" placeholder="Describe your image..."></textarea>
+
+        <div style="margin-top:24px">
+          <span class="label">Style</span>
+          <div class="pills" id="stylePills"></div>
+        </div>
+
+        <div style="margin-top:24px">
+          <span class="label">Being</span>
+          <div class="pills" id="beingPills"></div>
+        </div>
+
+        <div style="margin-top:24px">
+          <span class="label">Platform</span>
+          <div class="pills" id="platformPills"></div>
+          <div class="reso" id="reso"></div>
+        </div>
+      </div>
+
+      <div class="panel adv" id="adv">
+        <div class="adv-head" id="advHead">
+          <span class="label">Advanced Settings</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="adv-body"><div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="label">Steps</span><span class="ctrl-val" id="stepsVal">30</span></div>
+            <input type="range" id="steps" min="10" max="60" step="1" value="30">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="label">CFG Scale</span><span class="ctrl-val" id="cfgVal">7.5</span></div>
+            <input type="range" id="cfg" min="1" max="20" step="0.5" value="7.5">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="label">Seed <span class="hint">(−1 = random)</span></span></div>
+            <input type="number" id="seed" value="-1">
+          </div>
+        </div></div>
+      </div>
+
+      <button class="gen" id="genBtn">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10H13l0-8z"/></svg>
+        <span id="genLabel">Generate Image</span>
+      </button>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="col-right">
+      <div class="panel panel-tight">
+        <div class="stream-head">
+          <span class="stream-title">◆ Log Stream</span>
+          <span class="stream-stat" id="streamStat">idle</span>
+        </div>
+        <div class="log" id="log">
+          <div class="log-empty">Awaiting generation…</div>
+        </div>
+
+        <div class="prog-wrap">
+          <div class="prog-track">
+            <div class="prog-fill" id="progFill"></div>
+            <div class="prog-pct" id="progPct">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel output" id="output">
+        <span class="label">Output</span>
+        <div class="out-frame"><img id="outImg" alt="Generated output"></div>
+        <div class="out-actions">
+          <a class="btn btn-teal" id="dlBtn" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download PNG
+          </a>
+          <button class="btn btn-ghost" id="regenBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Regenerate
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>The Christman AI Project · Luma Cognify AI · Patent Pending TCAP-2026-001</footer>
+</div>
+
+<script>
+const API = location.pathname.startsWith("/image")
+  ? "/image"
+  : (location.protocol.startsWith("http") ? "" : "http://127.0.0.1:8619");
+
+/* ── selector config ── */
+const STYLES = ["steampunk","cinematic","tcap_brand","hope","clinical"];
+const BEINGS = [
+  ["vega","#1FC8B8"],["alphavox","#4DA3FF"],["alphawolf","#1B5BFF"],
+  ["inferno","#FF6A2C"],["aegis","#8FD9FF"],["alphaden","#5BE881"],
+  ["sierra","#C9A0FF"],["derek","#1FC8B8"],["brockston","#F5A623"]
+];
+const PLATFORMS = {
+  instagram:["1080x1350","Portrait"],
+  tiktok:["1080x1920","Vertical"],
+  linkedin:["1200x628","Landscape"],
+  facebook:["1200x628","Landscape"],
+  x:["1200x628","Landscape"],
+  clapper:["1080x1920","Vertical"]
+};
+
+const sel = {style:"steampunk", being:"vega", platform:"instagram"};
+
+/* ── build pills ── */
+function buildPills(host, items, key, withAccent){
+  host.innerHTML = "";
+  items.forEach(it=>{
+    const name = Array.isArray(it)? it[0] : it;
+    const accent = Array.isArray(it)? it[1] : null;
+    const b = document.createElement("button");
+    b.className = "pill";
+    b.type = "button";
+    b.dataset.val = name;
+    if(withAccent){ b.dataset.accent = "1"; b.dataset.dot = "1"; }
+    b.innerHTML = '<span class="bdot"></span>' + name;
+    if(accent){
+      b.style.setProperty("--accent", accent);
+      b.style.setProperty("--accent-dim", accent+"88");
+      b.style.setProperty("--accent-glow", accent+"55");
+    }
+    if(sel[key]===name) b.classList.add("active");
+    b.addEventListener("click",()=>{
+      sel[key]=name;
+      [...host.children].forEach(c=>c.classList.toggle("active", c.dataset.val===name));
+      if(key==="platform") updateReso();
+    });
+    host.appendChild(b);
+  });
+}
+buildPills(document.getElementById("stylePills"), STYLES, "style", false);
+buildPills(document.getElementById("beingPills"), BEINGS, "being", true);
+buildPills(document.getElementById("platformPills"), Object.keys(PLATFORMS), "platform", false);
+
+function updateReso(){
+  const [res,orient] = PLATFORMS[sel.platform];
+  document.getElementById("reso").innerHTML = res + ' <span class="muted">· '+orient+'</span>';
+}
+updateReso();
+
+/* ── advanced collapsible ── */
+const adv = document.getElementById("adv");
+document.getElementById("advHead").addEventListener("click",()=>adv.classList.toggle("open"));
+
+const stepsEl = document.getElementById("steps");
+const cfgEl   = document.getElementById("cfg");
+stepsEl.addEventListener("input",()=>document.getElementById("stepsVal").textContent = stepsEl.value);
+cfgEl.addEventListener("input",()=>document.getElementById("cfgVal").textContent = parseFloat(cfgEl.value).toFixed(1));
+
+/* ── health check ── */
+async function checkHealth(){
+  const h = document.getElementById("health");
+  const t = document.getElementById("healthText");
+  try{
+    const r = await fetch(API+"/api/health",{cache:"no-store"});
+    const j = await r.json();
+    if(j && j.status==="ok"){ h.className="health online"; t.textContent="ONLINE"; return; }
+    throw new Error("bad status");
+  }catch(e){
+    h.className="health offline"; t.textContent="OFFLINE";
+  }
+}
+checkHealth();
+
+/* ── log ── */
+const logEl = document.getElementById("log");
+let logCleared = false;
+function clearLog(){ logEl.innerHTML=""; logCleared=true; }
+function pad(n){ return String(n).padStart(2,"0"); }
+function nowTs(){ const d=new Date(); return `[${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}]`; }
+function addLine(k, s){
+  if(!logCleared) clearLog();
+  const line = document.createElement("div");
+  line.className = "log-line k-"+(k||"sys");
+  const ts = document.createElement("span"); ts.className="ts"; ts.textContent = nowTs();
+  const msg = document.createElement("span"); msg.className="msg"; msg.textContent = s;
+  line.appendChild(ts); line.appendChild(msg);
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+/* ── progress ── */
+function setProgress(p){
+  p = Math.max(0, Math.min(100, p));
+  document.getElementById("progFill").style.width = p+"%";
+  document.getElementById("progPct").textContent = Math.round(p)+"%";
+}
+
+/* ── generate flow ── */
+const genBtn   = document.getElementById("genBtn");
+const genLabel = document.getElementById("genLabel");
+const output   = document.getElementById("output");
+let lastPayload = null;
+let es = null;
+
+function buildPayload(randomSeed){
+  return {
+    prompt:   document.getElementById("prompt").value.trim(),
+    negative: "",
+    style:    sel.style,
+    being:    sel.being,
+    platform: sel.platform,
+    steps:    parseInt(stepsEl.value,10),
+    cfg:      parseFloat(cfgEl.value),
+    seed:     randomSeed ? -1 : parseInt(document.getElementById("seed").value,10),
+    export_to_cve: true,
+  };
+}
+
+function setGenerating(on){
+  genBtn.disabled = on;
+  if(on){
+    genLabel.innerHTML = 'Generating <span class="pdot"></span>';
+    document.getElementById("streamStat").textContent = "streaming…";
+  }else{
+    genLabel.textContent = "Generate Image";
+    document.getElementById("streamStat").textContent = "idle";
+  }
+}
+
+function flashError(){
+  genBtn.classList.remove("err"); void genBtn.offsetWidth; genBtn.classList.add("err");
+  setTimeout(()=>genBtn.classList.remove("err"), 1100);
+}
+
+async function generate(payload){
+  if(es){ es.close(); es=null; }
+  logCleared = false;
+  clearLog();
+  setProgress(0);
+  output.classList.remove("show");
+  setGenerating(true);
+  lastPayload = payload;
+
+  addLine("sys","Submitting job to ChristmanImageEngine…");
+
+  let jobId;
+  try{
+    const r = await fetch(API+"/api/render",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(j.detail || j.error || ("HTTP "+r.status+" "+r.statusText));
+    jobId = j.jobId || j.job_id;
+    if(!jobId) throw new Error("No jobId returned from server");
+  }catch(err){
+    addLine("err","Request failed: "+err.message);
+    setGenerating(false);
+    flashError();
+    return;
+  }
+
+  addLine("ok","Job accepted · id "+jobId);
+  document.getElementById("streamStat").textContent = jobId.slice(0,8);
+
+  /* SSE stream */
+  es = new EventSource(API+"/api/render/"+jobId+"/stream");
+
+  es.addEventListener("log", ev=>{
+    try{ const d=JSON.parse(ev.data); addLine(d.k, d.s); }catch(e){ addLine("sys", ev.data); }
+  });
+  es.addEventListener("progress", ev=>{
+    try{ const d=JSON.parse(ev.data); setProgress(Number(d.progress)); }catch(e){}
+  });
+  es.addEventListener("done", ev=>{
+    try{
+      const d = JSON.parse(ev.data);
+      const raw = d.outputUrl || d.output_url;
+      if(raw){
+        const url = raw.startsWith("http") ? raw : (API + raw);
+        showOutput(url);
+      }
+      if(d.cve_asset_path) addLine("ok", "CVE export: "+d.cve_asset_path);
+      setProgress(100);
+      addLine("done","✓ Generation complete");
+    }catch(e){ addLine("err","Bad done payload: "+e.message); }
+    es.close(); es=null; setGenerating(false);
+  });
+  es.addEventListener("fail", ev=>{
+    let s = "Generation failed";
+    try{ s = JSON.parse(ev.data).s || s; }catch(e){}
+    addLine("err", s);
+    es.close(); es=null; setGenerating(false); flashError();
+  });
+  es.onerror = ()=>{
+    if(es){ addLine("err","Stream connection lost"); es.close(); es=null; setGenerating(false); flashError(); }
+  };
+}
+
+function showOutput(url){
+  const img = document.getElementById("outImg");
+  img.src = url;
+  const filename = url.split("/").pop().split("?")[0] || "output.png";
+  const dl = document.getElementById("dlBtn");
+  dl.href = url;
+  dl.setAttribute("download", filename);
+  output.classList.add("show");
+}
+
+genBtn.addEventListener("click", ()=>{
+  if(!document.getElementById("prompt").value.trim()){
+    addLine("warn","Enter a prompt before generating.");
+    return;
+  }
+  generate(buildPayload(false));
+});
+
+document.getElementById("regenBtn").addEventListener("click", ()=>{
+  if(lastPayload) generate(buildPayload(true));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# ChristmanImageEngine — Dependencies
+# The Christman AI Project · Luma Cognify AI
+#
+# Install: pip install -r requirements.txt --break-system-packages
+#
+# NOTE: torch + diffusers = ~7GB download on first run (model weights cached after)
+# Apple Silicon: MPS backend activates automatically — no extra config needed
+
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.0.0
+
+# Core image generation — TCAP's engine
+diffusers>=0.27.0
+transformers>=4.40.0
+accelerate>=0.29.0
+torch>=2.2.0
+safetensors>=0.4.3
+
+# Image handling
+Pillow>=10.0.0
