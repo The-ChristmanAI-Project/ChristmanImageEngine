@@ -6,6 +6,7 @@ TCAP's own image generation pipeline.
 from __future__ import annotations
 
 import logging
+import os
 import random
 from pathlib import Path
 
@@ -40,6 +41,9 @@ _active_lora: str | None = None
 
 
 def _get_device():
+    forced = os.environ.get("CIE_DEVICE")
+    if forced:
+        return forced
     try:
         import torch
         if torch.backends.mps.is_available():
@@ -176,7 +180,7 @@ def run_image_job(job_id: str, payload: dict) -> None:
 
     step(16, "engine: loading SDXL pipeline (first run downloads ~7GB, cached after)")
     try:
-        pipe = _load_pipeline(payload.get("model", DEFAULT_MODEL))
+        pipe = _load_pipeline(payload.get("model") or DEFAULT_MODEL)
     except ImportError as exc:
         return fail(str(exc))
     except Exception as exc:
